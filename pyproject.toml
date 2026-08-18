@@ -16,6 +16,9 @@ dependencies = [
     "uvicorn>=0.30",
 ]
 
+[project.scripts]
+computer-use-automation = "computer_use_automation.cli:entrypoint"
+
 [project.optional-dependencies]
 dev = [
     "httpx2>=2.0",
@@ -31,4 +34,5 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "computer_use_automation.mock_bank" = ["templates/*.html", "static/*.css"]
+"computer_use_automation.handoff" = ["templates/*.html"]
 "computer_use_automation.safety" = ["*.json"]

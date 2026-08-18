@@ -25,10 +25,10 @@ Checkboxes are completed only after implementation and verification. Core work p
 ## Phase 2 — Typed contracts and artifact schema
 
 - [ ] Implement typed `Observation` and discriminated `Action` models.
-- [ ] Implement outcome, error, policy-decision, and evidence-event models.
+- [x] Implement outcome, error, policy-decision, and evidence-event models.
 - [x] Implement the versioned, parameterized `CapabilityArtifact` schema.
 - [x] Add the explicitly labeled `get_member_savings_balance` development fixture.
-- [ ] Implement typed `ReplayResult` and stable result/error codes.
+- [x] Implement typed `ReplayResult` and stable result/error codes.
 - [x] Add JSON serialization, validation, and schema tests.
 - [x] Design-review artifact typing, replay determinism, safety, and specialization seams.
 
@@ -37,8 +37,8 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [x] Implement `PolicyEngine` with origin, route, and action-type allowlists.
 - [x] Implement `SAFE`, `REQUIRES_HUMAN`, and `BLOCKED` decisions with reason codes.
 - [x] Implement centralized `Redactor` and prohibited-data tests.
-- [ ] Implement append-only JSONL `EvidenceLogger`, screenshots, run IDs, and correlations.
-- [ ] Prove blocked actions never execute and failure state is captured safely.
+- [x] Implement append-only JSONL `EvidenceLogger`, screenshots, run IDs, and correlations.
+- [x] Prove blocked actions never execute and failure state is captured safely.
 
 ## Phase 4 — Surface abstraction and Playwright control
 
@@ -56,45 +56,47 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [x] Implement narrow `LLMClient` using the official OpenAI SDK and schema-constrained outputs.
 - [x] Implement bounded `DiscoveryAgent` observe/decide/policy/act behavior.
 - [x] Cover discovery decisions and stopping states with an injected fake LLM client.
-- [ ] Ensure persisted discovery records exclude secrets and hidden reasoning.
-- [ ] Implement `CapabilityCompiler` normalization and validation.
-- [ ] Reject incomplete, unsafe, unparameterized, or unverified traces.
+- [x] Ensure persisted discovery records exclude secrets and hidden reasoning.
+- [x] Implement `CapabilityCompiler` normalization and validation.
+- [x] Implement `ArtifactRecorder` JSON serialization and reload validation.
+- [x] Reject incomplete, unsafe, unparameterized, or unverified traces.
 - [ ] Run one genuine LLM discovery for member `12345` against the live local UI.
 - [ ] Review and save the resulting typed JSON capability artifact.
 
 ## Phase 6 — Deterministic replay and outcomes
 
-- [ ] Implement artifact loading, typed input binding, and ordered step execution.
-- [ ] Enforce zero LLM calls and decisions in `ReplayEngine`.
-- [ ] Implement deterministic checkpoints, output extraction, and bounded recovery.
-- [ ] Return `SUCCESS` with a typed savings balance for `12345`.
-- [ ] Return `BUSINESS_OUTCOME` / `MEMBER_NOT_FOUND` for `99999`.
-- [ ] Return structured `FAILURE` for unrecovered technical or policy errors.
-- [ ] Verify policy evidence exists for every attempted replay action.
+- [x] Implement artifact loading, typed input binding, and ordered step execution.
+- [x] Enforce zero LLM calls and decisions in `ReplayEngine`.
+- [x] Implement deterministic checkpoints, output extraction, and bounded recovery.
+- [x] Return `SUCCESS` with a typed savings balance for `12345`.
+- [x] Return `BUSINESS_OUTCOME` / `MEMBER_NOT_FOUND` for `99999`.
+- [x] Return structured `FAILURE` for unrecovered technical or policy errors.
+- [x] Verify policy evidence exists for every attempted replay action.
 
 ## Phase 7 — Same-session human handoff
 
-- [ ] Implement `HandoffManager` pause/resume/abort state transitions.
-- [ ] Keep the exact browser, context, and page alive while paused.
-- [ ] Build the minimal FastAPI/Jinja2 Operator Console.
-- [ ] Allow the operator to use the live browser and then choose Resume or Abort.
-- [ ] Revalidate state before deterministic automation resumes.
-- [ ] Test `77777` Resume and Abort paths plus same-session identity and evidence continuity.
+- [x] Implement `HandoffManager` pause/resume/abort state transitions.
+- [x] Keep the exact browser, context, and page alive while paused.
+- [x] Build the minimal FastAPI/Jinja2 Operator Console.
+- [x] Allow the operator to use the live browser and then choose Resume or Abort.
+- [x] Revalidate state before deterministic automation resumes.
+- [x] Test `77777` Resume and Abort paths plus same-session identity and evidence continuity.
 
 ## Phase 8 — CLI and complete integration
 
-- [ ] Add CLI commands for services, discovery, artifact inspection/validation, and replay.
-- [ ] Add human-readable summaries, structured result paths, and documented exit codes.
+- [x] Add CLI commands for the mock-bank and operator services, genuine discovery with validated artifact output, and deterministic replay.
+- [x] Add concise structured summaries, structured result paths, command help, and documented exit codes.
 - [ ] Exercise the natural-language-goal-to-evidence vertical slice end to end.
-- [ ] Keep setup and execution local, safe, and reproducible.
+- [x] Keep CLI setup and execution local, loopback-restricted, safe, and reproducible.
 
 ## Phase 9 — Verification and hardening
 
-- [ ] Complete unit, integration, and end-to-end pytest coverage from `PROJECT_SPEC.md`.
-- [ ] Test recoverable runtime conditions separately from terminal failures.
-- [ ] Test output typing, artifact version validation, and locator determinism.
-- [ ] Audit logs, screenshots, artifacts, fixtures, and errors for prohibited data.
-- [ ] Run the full test suite with replay LLM access disabled.
+- [x] Complete unit, integration, and pre-live end-to-end pytest coverage from `PROJECT_SPEC.md`.
+- [x] Complete an adversarial senior review of policy bypass, compiler provenance, deterministic replay, handoff continuity, evidence authenticity, and fresh-clone test dependencies.
+- [x] Test recoverable runtime conditions separately from terminal failures.
+- [x] Test output typing, artifact version validation, and locator determinism.
+- [x] Audit development logs, screenshots, artifacts, fixtures, and errors for prohibited data.
+- [x] Run the full test suite with a replay smoke test that fails if an OpenAI client is initialized.
 
 ## Phase 10 — Real evidence package
 
@@ -108,9 +110,9 @@ Checkboxes are completed only after implementation and verification. Core work p
 
 ## Phase 11 — Final documentation and review
 
-- [ ] Write `README.md` with setup, safety, demo, test, and evidence instructions.
-- [ ] Write `REPORT.md` with exactly the seven required headings and no extras.
-- [ ] Explain vendor-level artifact reuse and tenant overrides without implementing multi-tenancy.
-- [ ] Document determinism, error taxonomy, handoff session continuity, safety, and deliberate cuts.
+- [x] Write `README.md` with setup, safety, demo, test, and evidence instructions.
+- [x] Write `REPORT.md` with exactly the seven required headings and no extras.
+- [x] Explain vendor-level artifact reuse and tenant overrides without implementing multi-tenancy.
+- [x] Document determinism, error taxonomy, handoff session continuity, safety, and deliberate cuts.
 - [ ] Verify every core acceptance criterion against tests and evidence.
-- [ ] Defer and clearly label any stretch-goal ideas; do not implement them before core completion.
+- [x] Defer and clearly label any stretch-goal ideas; do not implement them before core completion.

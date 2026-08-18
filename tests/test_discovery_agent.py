@@ -1,5 +1,7 @@
 import asyncio
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -11,6 +13,8 @@ from computer_use_automation.discovery import (
     DiscoveryEventAction,
     DiscoveryRequest,
     DiscoveryState,
+    DiscoveryTarget,
+    DiscoveryTargetStrategy,
     LLMClient,
     LLMDecisionRequest,
 )
@@ -27,6 +31,7 @@ from computer_use_automation.surface.models import (
     ExtractTextRequest,
     ExtractTextResult,
     FillRequest,
+    InspectTargetRequest,
     LocatorMatch,
     NavigateRequest,
     NavigationResult,
@@ -37,6 +42,7 @@ from computer_use_automation.surface.models import (
     SessionResult,
     StartSessionRequest,
     SurfaceActionResult,
+    TargetInspectionResult,
     VisibleElement,
     WaitRequest,
     WaitResult,
@@ -164,6 +170,30 @@ class FakeSurfaceAdapter(SurfaceAdapter):
             match=_match(request.target.primary),
         )
 
+    async def inspect_target(
+        self,
+        request: InspectTargetRequest,
+    ) -> TargetInspectionResult:
+        locator = request.target.primary
+        reference = getattr(locator, "reference", None)
+        navigation_url = None
+        if reference == "e1" or (
+            getattr(locator, "role", None) == "link"
+            and getattr(locator, "name", None) == "Open Member Search"
+        ):
+            navigation_url = self.member_search_href
+        elif reference == "e3":
+            navigation_url = "/members/search"
+        elif reference == "e4":
+            navigation_url = "/members/12345/accounts/savings"
+        if navigation_url is not None and navigation_url.startswith("/"):
+            navigation_url = f"{LOCAL_BANK}{navigation_url}"
+        return TargetInspectionResult(
+            current_url=self.url,
+            match=_match(locator),
+            navigation_url=navigation_url,
+        )
+
     async def fill(self, request: FillRequest) -> SurfaceActionResult:
         reference = getattr(request.target.primary, "reference", None)
         self.operations.append(f"fill:{reference}:{request.value}")
@@ -187,6 +217,8 @@ class FakeSurfaceAdapter(SurfaceAdapter):
         return WaitResult(current_url=self.url, waited_ms=request.duration_ms)
 
     async def screenshot(self, request: ScreenshotRequest) -> ScreenshotResult:
+        request.path.parent.mkdir(parents=True, exist_ok=True)
+        request.path.write_bytes(b"synthetic screenshot")
         self.operations.append("screenshot")
         return ScreenshotResult(
             path=str(request.path),
@@ -290,6 +322,16 @@ def test_successful_discovery_action_sequence_uses_injected_fake_llm() -> None:
         ]
         assert surface.closed is False
         assert tuple(emitted) == result.events
+        assert len(result.action_records) == 5
+        assert [
+            record.decision.action for record in result.action_records
+        ] == [
+            DiscoveryAction.CLICK,
+            DiscoveryAction.FILL,
+            DiscoveryAction.CLICK,
+            DiscoveryAction.CLICK,
+            DiscoveryAction.EXTRACT,
+        ]
 
         policy_events = [
             event for event in result.events if event.policy_result is not None
@@ -307,6 +349,37 @@ def test_successful_discovery_action_sequence_uses_injected_fake_llm() -> None:
         )
         assert extract_event.action_result is not None
         assert extract_event.action_result["savings_balance"] == "[REDACTED]"
+
+    asyncio.run(scenario())
+
+
+def test_discovery_failure_captures_state_screenshot_and_jsonl(tmp_path) -> None:
+    async def scenario() -> None:
+        surface = FakeSurfaceAdapter()
+        result = await DiscoveryAgent(
+            surface=surface,
+            llm_client=FakeLLMClient(
+                [{"action": "CLICK", "decision_summary": "Missing target."}]
+            ),
+            policy_engine=PolicyEngine.default(),
+            evidence_root=tmp_path,
+        ).run(_request())
+
+        assert result.state is DiscoveryState.FAILURE
+        assert result.failure_observation is not None
+        assert result.failure_observation.current_url == LOCAL_BANK + "/"
+        assert len(result.evidence_paths) == 1
+        assert Path(result.evidence_paths[0]).exists()
+        assert "screenshot" in surface.operations
+        log_path = tmp_path / result.run_id / "events.jsonl"
+        events = [
+            json.loads(line)
+            for line in log_path.read_text(encoding="utf-8").splitlines()
+        ]
+        assert events[-1]["action"] == "FAILURE"
+        assert events[-1]["error_code"] == "ValidationError"
+        assert events[-1]["evidence_paths"] == list(result.evidence_paths)
+        assert any(event["action"] == "SCREENSHOT" for event in events)
 
     asyncio.run(scenario())
 
@@ -461,6 +534,33 @@ def test_external_link_click_is_blocked_before_surface_execution() -> None:
 
         assert result.state is DiscoveryState.POLICY_BLOCKED
         assert "click:e1" not in surface.operations
+        assert result.events[-1].policy_result is not None
+        assert result.events[-1].policy_result.allowed is False
+
+    asyncio.run(scenario())
+
+
+def test_semantic_external_link_click_is_blocked_after_target_inspection() -> None:
+    async def scenario() -> None:
+        surface = FakeSurfaceAdapter(member_search_href="https://example.test/")
+        decision = DiscoveryDecision(
+            action=DiscoveryAction.CLICK,
+            semantic_target=DiscoveryTarget(
+                strategy=DiscoveryTargetStrategy.ROLE_NAME,
+                role="link",
+                name="Open Member Search",
+                exact=True,
+            ),
+            decision_summary="Open the visible member search link.",
+        )
+        result = await DiscoveryAgent(
+            surface=surface,
+            llm_client=FakeLLMClient([decision]),
+            policy_engine=PolicyEngine.default(),
+        ).run(_request())
+
+        assert result.state is DiscoveryState.POLICY_BLOCKED
+        assert not any(operation.startswith("click:") for operation in surface.operations)
         assert result.events[-1].policy_result is not None
         assert result.events[-1].policy_result.allowed is False
 

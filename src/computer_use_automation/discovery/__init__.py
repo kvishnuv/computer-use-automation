@@ -9,6 +9,7 @@ from computer_use_automation.discovery.llm import (
 )
 from computer_use_automation.discovery.models import (
     DiscoveryAction,
+    DiscoveryActionRecord,
     DiscoveryDecision,
     DiscoveryElement,
     DiscoveryEvent,
@@ -26,6 +27,7 @@ from computer_use_automation.discovery.models import (
 
 __all__ = [
     "DiscoveryAction",
+    "DiscoveryActionRecord",
     "DiscoveryAgent",
     "DiscoveryDecision",
     "DiscoveryElement",

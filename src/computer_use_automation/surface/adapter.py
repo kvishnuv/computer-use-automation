@@ -9,15 +9,19 @@ from computer_use_automation.surface.models import (
     ExtractTextRequest,
     ExtractTextResult,
     FillRequest,
+    HumanControlResult,
+    InspectTargetRequest,
     NavigateRequest,
     NavigationResult,
     Observation,
     ObserveRequest,
     ScreenshotRequest,
     ScreenshotResult,
+    SessionIdentityResult,
     SessionResult,
     StartSessionRequest,
     SurfaceActionResult,
+    TargetInspectionResult,
     WaitRequest,
     WaitResult,
 )
@@ -37,6 +41,13 @@ class SurfaceAdapter(ABC):
     @abstractmethod
     async def observe(self, request: ObserveRequest) -> Observation:
         """Return compact visible, semantic state without implementation objects."""
+
+    @abstractmethod
+    async def inspect_target(
+        self,
+        request: InspectTargetRequest,
+    ) -> TargetInspectionResult:
+        """Resolve a target and disclose its navigation destination without acting."""
 
     @abstractmethod
     async def click(self, request: ClickRequest) -> SurfaceActionResult:
@@ -61,6 +72,21 @@ class SurfaceAdapter(ABC):
     @abstractmethod
     async def current_url(self) -> CurrentUrlResult:
         """Return the current surface URL."""
+
+    async def session_identity(self) -> SessionIdentityResult:
+        """Return opaque identities for same-session handoff verification."""
+
+        raise NotImplementedError("This surface does not support human handoff")
+
+    async def begin_human_control(self) -> HumanControlResult:
+        """Enable safe human-interaction instrumentation on the live surface."""
+
+        raise NotImplementedError("This surface does not support human handoff")
+
+    async def end_human_control(self) -> HumanControlResult:
+        """Disable instrumentation and return value-free human interaction events."""
+
+        raise NotImplementedError("This surface does not support human handoff")
 
     @abstractmethod
     async def close(self) -> CloseResult:

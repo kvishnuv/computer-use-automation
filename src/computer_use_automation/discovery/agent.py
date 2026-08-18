@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import cast
 from urllib.parse import urljoin
 from uuid import uuid4
@@ -12,6 +13,7 @@ from uuid import uuid4
 from computer_use_automation.discovery.llm import LLMClient
 from computer_use_automation.discovery.models import (
     DiscoveryAction,
+    DiscoveryActionRecord,
     DiscoveryDecision,
     DiscoveryElement,
     DiscoveryEvent,
@@ -26,6 +28,7 @@ from computer_use_automation.discovery.models import (
     LLMDecisionRequest,
     ObservationSummary,
 )
+from computer_use_automation.observability import EvidenceLogger
 from computer_use_automation.safety import (
     PolicyActionType,
     PolicyDecision,
@@ -40,17 +43,20 @@ from computer_use_automation.surface import (
     ElementReferenceLocator,
     ExtractTextRequest,
     FillRequest,
+    InspectTargetRequest,
     LabelLocator,
     LocatorTarget,
     NavigateRequest,
     Observation,
     ObserveRequest,
     RoleNameLocator,
+    ScreenshotRequest,
     StartSessionRequest,
     TextLocator,
     WaitRequest,
 )
 from computer_use_automation.surface.adapter import SurfaceAdapter
+from computer_use_automation.surface.errors import SurfaceError
 from computer_use_automation.surface.models import SemanticLocator
 
 
@@ -75,16 +81,23 @@ class DiscoveryAgent:
         policy_engine: PolicyEngine,
         redactor: Redactor | None = None,
         event_sink: DiscoveryEventSink | None = None,
+        evidence_root: str | Path = "runtime/discovery",
+        evidence_logger: EvidenceLogger | None = None,
     ) -> None:
         self._surface = surface
         self._llm_client = llm_client
         self._policy = policy_engine
         self._redactor = redactor or Redactor()
         self._event_sink = event_sink
+        self._evidence_logger = evidence_logger or EvidenceLogger(
+            root=evidence_root,
+            redactor=self._redactor,
+        )
 
     async def run(self, request: DiscoveryRequest) -> DiscoveryResult:
         run_id = f"disc-{uuid4().hex}"
         events: list[DiscoveryEvent] = []
+        action_records: list[DiscoveryActionRecord] = []
         outputs: dict[str, str] = {}
         session_id: str | None = None
         steps_completed = 0
@@ -228,6 +241,7 @@ class DiscoveryAgent:
                             outputs,
                             events,
                             session_id,
+                            action_records=action_records,
                         )
 
                     if decision.action is DiscoveryAction.ESCALATE:
@@ -248,12 +262,59 @@ class DiscoveryAgent:
                             session_id,
                         )
 
+                    if (
+                        decision.temporary_element_ref is not None
+                        and decision.temporary_element_ref
+                        not in {element.reference for element in observation.elements}
+                    ):
+                        self._emit(
+                            events,
+                            DiscoveryEvent(
+                                run_id=run_id,
+                                step=step,
+                                timestamp=_now(),
+                                event_type=DiscoveryEventType.ACTION,
+                                observation_summary=observation_summary,
+                                decision_summary=self._safe_text(
+                                    decision.decision_summary
+                                ),
+                                proposed_action=DiscoveryEventAction(
+                                    decision.action.value
+                                ),
+                                action_result={
+                                    "status": "dead_end",
+                                    "reason": "temporary reference was not observed",
+                                },
+                            ),
+                        )
+                        return self._result(
+                            run_id,
+                            DiscoveryState.DEAD_END,
+                            steps_completed,
+                            outputs,
+                            events,
+                            session_id,
+                        )
+
                     policy_action = _POLICY_ACTIONS[decision.action]
                     click_target_url = (
                         _click_target_url(decision, observation)
                         if decision.action is DiscoveryAction.CLICK
                         else None
                     )
+                    if decision.action is DiscoveryAction.CLICK:
+                        try:
+                            inspection = await self._surface.inspect_target(
+                                InspectTargetRequest(
+                                    target=_surface_target(decision),
+                                )
+                            )
+                            if inspection.navigation_url is not None:
+                                click_target_url = inspection.navigation_url
+                        except SurfaceError:
+                            # The click itself reports resolution failures after the
+                            # policy check; inspection must never become an action.
+                            pass
                     action_policy = self._policy.evaluate(
                         PolicyEvaluationRequest(
                             action_type=policy_action,
@@ -281,39 +342,6 @@ class DiscoveryAgent:
                         return self._result(
                             run_id,
                             _policy_terminal_state(action_policy),
-                            steps_completed,
-                            outputs,
-                            events,
-                            session_id,
-                        )
-
-                    if (
-                        decision.temporary_element_ref is not None
-                        and decision.temporary_element_ref
-                        not in {element.reference for element in observation.elements}
-                    ):
-                        self._emit(
-                            events,
-                            DiscoveryEvent(
-                                run_id=run_id,
-                                step=step,
-                                timestamp=_now(),
-                                event_type=DiscoveryEventType.ACTION,
-                                observation_summary=observation_summary,
-                                decision_summary=self._safe_text(
-                                    decision.decision_summary
-                                ),
-                                proposed_action=event_action,
-                                policy_result=action_policy,
-                                action_result={
-                                    "status": "dead_end",
-                                    "reason": "temporary reference was not observed",
-                                },
-                            ),
-                        )
-                        return self._result(
-                            run_id,
-                            DiscoveryState.DEAD_END,
                             steps_completed,
                             outputs,
                             events,
@@ -353,7 +381,24 @@ class DiscoveryAgent:
                             session_id,
                         )
 
-                    action_result, _ = await self._act(decision, outputs)
+                    action_result, result_url = await self._act(decision, outputs)
+                    observed_element = None
+                    if decision.temporary_element_ref is not None:
+                        observed_element = next(
+                            element
+                            for element in observation.elements
+                            if element.reference == decision.temporary_element_ref
+                        )
+                    action_records.append(
+                        DiscoveryActionRecord(
+                            step=step,
+                            decision=decision,
+                            source_url=observation.current_url,
+                            result_url=result_url,
+                            observed_element=observed_element,
+                            timeout_ms=5_000,
+                        )
+                    )
                     self._emit(
                         events,
                         DiscoveryEvent(
@@ -389,6 +434,32 @@ class DiscoveryAgent:
             )
         except Exception as error:
             safe_message = self._safe_text(str(error))[:900]
+            failure_observation, evidence_paths = await self._capture_failure_evidence(
+                run_id=run_id,
+                step=steps_completed,
+                events=events,
+            )
+            safe_error = f"{type(error).__name__}: {safe_message}"
+            self._emit(
+                events,
+                DiscoveryEvent(
+                    run_id=run_id,
+                    step=steps_completed,
+                    timestamp=_now(),
+                    event_type=DiscoveryEventType.TERMINAL,
+                    observation_summary=failure_observation,
+                    decision_summary="Discovery stopped after a runtime failure.",
+                    proposed_action=DiscoveryEventAction.FAILURE,
+                    action_result=self._safe_result(
+                        {
+                            "status": "failure",
+                            "error_code": type(error).__name__,
+                            "safe_message": safe_error,
+                            "evidence_paths": evidence_paths,
+                        }
+                    ),
+                ),
+            )
             return self._result(
                 run_id,
                 DiscoveryState.FAILURE,
@@ -396,8 +467,110 @@ class DiscoveryAgent:
                 outputs,
                 events,
                 session_id,
-                safe_error=f"{type(error).__name__}: {safe_message}",
+                safe_error=safe_error,
+                failure_observation=failure_observation,
+                evidence_paths=evidence_paths,
             )
+
+    async def _capture_failure_evidence(
+        self,
+        *,
+        run_id: str,
+        step: int,
+        events: list[DiscoveryEvent],
+    ) -> tuple[ObservationSummary | None, tuple[str, ...]]:
+        try:
+            current_url = (await self._surface.current_url()).url
+        except Exception:
+            return None, ()
+
+        summary: ObservationSummary | None = None
+        observe_policy = self._policy.evaluate(
+            PolicyEvaluationRequest(
+                action_type=PolicyActionType.OBSERVE,
+                current_url=current_url,
+            )
+        )
+        observe_result: dict[str, object] = {"status": "blocked"}
+        if observe_policy.allowed:
+            try:
+                observation = _compact_observation(
+                    await self._surface.observe(ObserveRequest())
+                )
+                summary = _summarize_observation(observation)
+                observe_result = self._safe_result(
+                    {
+                        "status": "captured",
+                        "current_url": observation.current_url,
+                        "title": observation.title,
+                        "visible_text_excerpt": observation.visible_text[:1_000],
+                        "element_count": len(observation.elements),
+                    }
+                )
+            except Exception as error:
+                observe_result = {
+                    "status": "failed",
+                    "safe_error": self._safe_text(str(error))[:900],
+                }
+        self._emit(
+            events,
+            DiscoveryEvent(
+                run_id=run_id,
+                step=step,
+                timestamp=_now(),
+                event_type=DiscoveryEventType.OBSERVATION,
+                observation_summary=summary,
+                decision_summary="Capture compact failure-state context.",
+                proposed_action=DiscoveryEventAction.OBSERVE,
+                policy_result=observe_policy,
+                action_result=observe_result,
+            ),
+        )
+
+        screenshot_policy = self._policy.evaluate(
+            PolicyEvaluationRequest(
+                action_type=PolicyActionType.SCREENSHOT,
+                current_url=current_url,
+            )
+        )
+        paths: tuple[str, ...] = ()
+        screenshot_result: dict[str, object] = {"status": "blocked"}
+        if screenshot_policy.allowed:
+            screenshot_path = self._evidence_logger.artifact_path(
+                run_id,
+                "screenshots",
+                f"step-{step}-failure.png",
+            )
+            try:
+                screenshot = await self._surface.screenshot(
+                    ScreenshotRequest(path=screenshot_path)
+                )
+                paths = (screenshot.path,)
+                screenshot_result = {
+                    "status": "captured",
+                    "evidence_paths": paths,
+                    "bytes_written": screenshot.bytes_written,
+                }
+            except Exception as error:
+                screenshot_result = {
+                    "status": "failed",
+                    "safe_error": self._safe_text(str(error))[:900],
+                }
+        self._emit(
+            events,
+            DiscoveryEvent(
+                run_id=run_id,
+                step=step,
+                timestamp=_now(),
+                event_type=DiscoveryEventType.ACTION,
+                observation_summary=summary,
+                decision_summary="Capture a failure screenshot for diagnosis.",
+                proposed_action=DiscoveryEventAction.SCREENSHOT,
+                policy_result=screenshot_policy,
+                action_result=screenshot_result,
+            ),
+        )
+        return summary, paths
 
     async def _act(
         self,
@@ -468,6 +641,7 @@ class DiscoveryAgent:
         event: DiscoveryEvent,
     ) -> None:
         events.append(event)
+        self._evidence_logger.log_discovery_event(event)
         if self._event_sink is not None:
             self._event_sink(event)
 
@@ -489,6 +663,9 @@ class DiscoveryAgent:
         events: list[DiscoveryEvent],
         session_id: str | None,
         safe_error: str | None = None,
+        action_records: list[DiscoveryActionRecord] | None = None,
+        failure_observation: ObservationSummary | None = None,
+        evidence_paths: tuple[str, ...] = (),
     ) -> DiscoveryResult:
         return DiscoveryResult(
             run_id=run_id,
@@ -496,8 +673,11 @@ class DiscoveryAgent:
             steps_completed=steps_completed,
             outputs=dict(outputs),
             events=tuple(events),
+            action_records=tuple(action_records or ()),
             session_id=session_id,
             safe_error=safe_error,
+            failure_observation=failure_observation,
+            evidence_paths=evidence_paths,
         )
 
 

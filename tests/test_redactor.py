@@ -17,6 +17,19 @@ def test_openai_api_key_is_redacted_without_hiding_fake_member_id() -> None:
     assert synthetic_key not in message
 
 
+def test_provider_masked_api_key_error_is_fully_redacted() -> None:
+    message = (
+        "Incorrect API key provided: EXAMPLE_AB***_VALUE. "
+        "Review local configuration."
+    )
+
+    redacted = Redactor().redact_text(message)
+
+    assert "EXAMPLE" not in redacted
+    assert "***" not in redacted
+    assert REDACTED in redacted
+
+
 def test_authorization_header_is_redacted_case_insensitively() -> None:
     synthetic_authorization = "Bearer " + "synthetic-authorization-value"
     redacted = Redactor().redact(
@@ -69,3 +82,17 @@ def test_cookies_and_sensitive_account_values_are_redacted() -> None:
     summary = Redactor().redact_text("Observed synthetic balance USD 12750.42.")
     assert "12750.42" not in summary
     assert REDACTED in summary
+
+
+def test_local_account_names_are_redacted_from_evidence_paths() -> None:
+    redactor = Redactor()
+
+    unix_path = redactor.redact_text(
+        "/Users/local-person/project/evidence/run/events.jsonl"
+    )
+    windows_path = redactor.redact_text(
+        r"C:\Users\local-person\project\evidence\events.jsonl"
+    )
+
+    assert unix_path == "[REDACTED]/project/evidence/run/events.jsonl"
+    assert windows_path == r"[REDACTED]\project\evidence\events.jsonl"

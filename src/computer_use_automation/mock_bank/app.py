@@ -85,6 +85,32 @@ def member_details(request: Request, member_id: str) -> HTMLResponse:
     )
 
 
+@app.post(
+    "/members/{member_id}/manual-verification",
+    response_class=HTMLResponse,
+)
+def complete_manual_verification(request: Request, member_id: str) -> HTMLResponse:
+    """Complete only the deterministic, synthetic operator-verification fixture."""
+
+    member = get_member(member_id)
+    if member is None:
+        return templates.TemplateResponse(
+            request=request,
+            name="member_not_found.html",
+            context={"member_id": member_id},
+        )
+    if not member.requires_manual_verification:
+        return RedirectResponse(
+            request.url_for("member_details", member_id=member_id),
+            status_code=303,
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="member_details.html",
+        context={"member": member, "manual_verification_completed": True},
+    )
+
+
 @app.get(
     "/members/{member_id}/accounts/{account_type}",
     response_class=HTMLResponse,
@@ -102,13 +128,6 @@ def account_details(
             request=request,
             name="member_not_found.html",
             context={"member_id": member_id},
-        )
-
-    if member.requires_manual_verification:
-        return templates.TemplateResponse(
-            request=request,
-            name="manual_verification.html",
-            context={"member": member},
         )
 
     account = get_account(member, account_type)

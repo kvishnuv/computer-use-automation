@@ -19,11 +19,16 @@ _DEFAULT_SAFE_FIELDS = frozenset({"member_id"})
 _SENSITIVE_FIELD_FRAGMENTS = (
     "api_key",
     "authorization",
+    "chain_of_thought",
     "cookie",
     "credential",
+    "hidden_reasoning",
+    "model_transcript",
     "password",
     "passwd",
     "private_key",
+    "raw_prompt",
+    "raw_response",
     "secret",
     "token",
 )
@@ -46,9 +51,15 @@ _TEXT_PATTERNS = (
     re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
     re.compile(r"\b[A-Z]{3}\s+-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?\b"),
     re.compile(
-        r"(?i)\b(?:api[_-]?key|password|secret|token)\s*[=:]\s*[^\s&,;]+"
+        r"(?i)\b(?:incorrect\s+)?api[\s_-]?key\s+"
+        r"(?:provided|supplied)\s*:\s*[^\s&,;]+"
+    ),
+    re.compile(
+        r"(?i)\b(?:api[\s_-]?key|password|secret|token)\s*[=:]\s*[^\s&,;]+"
     ),
     re.compile(r"(?i)\b(?:cookie|set-cookie)\s*:\s*[^\r\n]+"),
+    re.compile(r"(?<![A-Za-z0-9])/(?:Users|home)/[^/\s\"']+"),
+    re.compile(r"(?i)\b[A-Z]:\\Users\\[^\\\s\"']+"),
 )
 
 

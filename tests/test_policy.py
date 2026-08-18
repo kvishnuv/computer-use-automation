@@ -85,6 +85,17 @@ def test_ordinary_fake_bank_action_is_safe() -> None:
     assert "synthetic" in decision.safe_description.casefold()
 
 
+def test_value_free_human_instrumentation_is_safe_on_local_app() -> None:
+    decision = evaluate(
+        PolicyEngine.default(),
+        PolicyActionType.HUMAN_INSTRUMENTATION,
+        current_url=f"{LOCAL_BANK}/members/77777",
+    )
+
+    assert decision.allowed is True
+    assert decision.classification is RiskClassification.SAFE
+
+
 def test_simulated_irreversible_action_requires_human() -> None:
     decision = evaluate(
         PolicyEngine.default(),

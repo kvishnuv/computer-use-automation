@@ -59,3 +59,18 @@ def test_member_77777_shows_manual_verification_state() -> None:
     assert "Manual Verification Required" in response.text
     assert "TRAINING-77777" in response.text
     assert "Automated processing cannot continue from this screen" in response.text
+    assert "Complete Synthetic Verification" in response.text
+
+    completed = client.post("/members/77777/manual-verification")
+    assert completed.status_code == 200
+    assert "Member Details" in completed.text
+    assert "Synthetic Review Member" in completed.text
+    assert "View Savings Account" in completed.text
+    assert "Automation may resume" in completed.text
+    assert "window.history.replaceState" in completed.text
+    assert "/members/77777" in completed.text
+
+    savings = client.get("/members/77777/accounts/savings")
+    assert savings.status_code == 200
+    assert "Savings Account Details" in savings.text
+    assert "USD 450.00" in savings.text

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% if intervention and control_state.value in ["PAUSED_FOR_HUMAN", "HUMAN_CONTROL", "RESUME_REQUESTED"] %}
+      <meta http-equiv="refresh" content="2">
+    {% endif %}
+    <title>Operator Console</title>
+    <style>
+      body { max-width: 920px; margin: 2rem auto; padding: 0 1rem; font-family: Arial, sans-serif; color: #172033; }
+      .card { padding: 1rem 1.25rem; border: 1px solid #8894a7; background: #f7f8fa; }
+      dt { margin-top: .8rem; font-weight: bold; }
+      dd { margin-left: 0; }
+      img { max-width: 100%; margin-top: 1rem; border: 1px solid #667085; }
+      form { display: inline-block; margin: 1rem .5rem 0 0; }
+      button { padding: .6rem 1rem; font-weight: bold; }
+      .abort { color: #8a1111; }
+    </style>
+  </head>
+  <body>
+    <h1>Automation Operator Console</h1>
+    {% if intervention %}
+      <section class="card">
+        <dl>
+          <dt>Run ID</dt><dd>{{ intervention.run_id }}</dd>
+          <dt>Goal / capability</dt><dd>{{ intervention.goal_or_capability }}</dd>
+          <dt>Step</dt><dd>{{ intervention.current_step }}</dd>
+          <dt>Reason</dt><dd>{{ intervention.reason }}</dd>
+          <dt>Current controller</dt><dd>{{ intervention.current_controller.value }}</dd>
+          <dt>Control state</dt><dd>{{ control_state.value }}</dd>
+          <dt>Safe current state</dt><dd>{{ intervention.safe_current_state }}</dd>
+        </dl>
+        {% if intervention.screenshot_path %}
+          <img src="/operator/runs/{{ intervention.run_id }}/screenshot" alt="Current browser state">
+        {% endif %}
+        {% if control_state.value == "HUMAN_CONTROL" %}
+          <form method="post" action="/operator/runs/{{ intervention.run_id }}/resume">
+            <button type="submit">Resume Automation</button>
+          </form>
+          <form method="post" action="/operator/runs/{{ intervention.run_id }}/abort">
+            <button class="abort" type="submit">Abort Run</button>
+          </form>
+        {% endif %}
+      </section>
+    {% else %}
+      <p class="card">No intervention is currently active.</p>
+    {% endif %}
+  </body>
+</html>

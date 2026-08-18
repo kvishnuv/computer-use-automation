@@ -4,6 +4,16 @@
 
 {% block content %}
   <div class="breadcrumbs"><a href="{{ url_for('home') }}">Home</a> &gt; <a href="{{ url_for('member_search') }}">Member Search</a> &gt; Member Details</div>
+  {% if manual_verification_completed %}
+    <p class="message information-message">Synthetic manual verification completed. Automation may resume.</p>
+    <script>
+      window.history.replaceState(
+        null,
+        "",
+        {{ url_for('member_details', member_id=member.member_id) | string | tojson }}
+      );
+    </script>
+  {% endif %}
   <section class="panel">
     <h1>Member Details</h1>
     <table class="detail-table">

@@ -9,6 +9,7 @@
     "^/health$",
     "^/members/search$",
     "^/members/[0-9]{5}$",
+    "^/members/[0-9]{5}/manual-verification$",
     "^/members/[0-9]{5}/accounts/(?:checking|savings)$"
   ],
   "action_rules": {
@@ -39,6 +40,10 @@
     "SCREENSHOT": {
       "classification": "SAFE",
       "description": "Capture approved local fake-bank evidence subject to redaction."
+    },
+    "HUMAN_INSTRUMENTATION": {
+      "classification": "SAFE",
+      "description": "Record value-free interaction markers while the operator controls the approved local fake bank."
     },
     "SIMULATED_IRREVERSIBLE": {
       "classification": "REQUIRES_HUMAN",

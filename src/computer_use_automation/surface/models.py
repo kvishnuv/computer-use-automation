@@ -7,7 +7,14 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 class SurfaceModel(BaseModel):
@@ -139,6 +146,41 @@ class SessionResult(SurfaceModel):
     headless: bool
 
 
+class SessionIdentityResult(SurfaceModel):
+    """Opaque identities used to prove a handoff retained one live session."""
+
+    session_id: str = Field(min_length=1)
+    browser_id: str = Field(min_length=1)
+    context_id: str = Field(min_length=1)
+    page_id: str = Field(min_length=1)
+    headless: bool
+
+
+class HumanInteractionType(StrEnum):
+    CLICK = "CLICK"
+    INPUT = "INPUT"
+    CHANGE = "CHANGE"
+
+
+class HumanInteractionEvent(SurfaceModel):
+    timestamp: datetime
+    event_type: HumanInteractionType
+    target_summary: str = Field(min_length=1, max_length=300)
+
+    @field_validator("timestamp")
+    @classmethod
+    def require_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Human interaction timestamps must include a timezone")
+        return value
+
+
+class HumanControlResult(SurfaceModel):
+    active: bool
+    session: SessionIdentityResult
+    events: tuple[HumanInteractionEvent, ...] = ()
+
+
 class NavigateRequest(SurfaceModel):
     url: AnyHttpUrl
     wait_until: Literal["load", "domcontentloaded", "networkidle"] = (
@@ -184,6 +226,19 @@ class Observation(SurfaceModel):
 class ClickRequest(SurfaceModel):
     target: LocatorTarget
     timeout_ms: int = Field(default=5_000, ge=1, le=120_000)
+
+
+class InspectTargetRequest(SurfaceModel):
+    """Resolve a target and report any navigation destination without acting."""
+
+    target: LocatorTarget
+    timeout_ms: int = Field(default=5_000, ge=1, le=120_000)
+
+
+class TargetInspectionResult(SurfaceModel):
+    current_url: str
+    match: LocatorMatch
+    navigation_url: str | None = Field(default=None, max_length=2_000)
 
 
 class FillRequest(SurfaceModel):

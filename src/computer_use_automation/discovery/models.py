@@ -302,8 +302,10 @@ class DiscoveryEventAction(StrEnum):
     FILL = "FILL"
     EXTRACT = "EXTRACT"
     WAIT = "WAIT"
+    SCREENSHOT = "SCREENSHOT"
     COMPLETE = "COMPLETE"
     ESCALATE = "ESCALATE"
+    FAILURE = "FAILURE"
 
 
 class ObservationSummary(DiscoveryModel):
@@ -333,11 +335,47 @@ class DiscoveryEvent(DiscoveryModel):
         return value
 
 
+class DiscoveryActionRecord(DiscoveryModel):
+    """Minimal successful action data retained solely for artifact compilation."""
+
+    step: int = Field(ge=1)
+    decision: DiscoveryDecision
+    source_url: str = Field(min_length=1, max_length=2_000)
+    result_url: str = Field(min_length=1, max_length=2_000)
+    observed_element: DiscoveryElement | None = None
+    timeout_ms: int = Field(ge=100, le=120_000)
+
+    @model_validator(mode="after")
+    def require_resolved_temporary_reference(self) -> DiscoveryActionRecord:
+        reference = self.decision.temporary_element_ref
+        if reference is None:
+            if self.observed_element is not None:
+                raise ValueError(
+                    "Semantic or targetless decisions cannot retain an observed element"
+                )
+        elif (
+            self.observed_element is None
+            or self.observed_element.reference != reference
+        ):
+            raise ValueError(
+                "Temporary references require their matching observed semantic element"
+            )
+        if self.decision.action in {
+            DiscoveryAction.COMPLETE,
+            DiscoveryAction.ESCALATE,
+        }:
+            raise ValueError("Terminal decisions are not compilable action records")
+        return self
+
+
 class DiscoveryResult(DiscoveryModel):
     run_id: str = Field(pattern=r"^disc-[a-f0-9]{32}$")
     state: DiscoveryState
     steps_completed: int = Field(ge=0)
     outputs: dict[str, str]
     events: tuple[DiscoveryEvent, ...]
+    action_records: tuple[DiscoveryActionRecord, ...] = ()
     session_id: str | None = None
     safe_error: str | None = Field(default=None, max_length=1_000)
+    failure_observation: ObservationSummary | None = None
+    evidence_paths: tuple[str, ...] = ()
