@@ -1,0 +1,374 @@
+{
+  "schema_version": "1.0",
+  "capability": {
+    "id": "get_member_savings_balance",
+    "version": "0.1.0",
+    "description": "Look up a synthetic member and extract the current savings balance from the local training application.",
+    "goal_template": "Look up member {{member_id}} and return their current savings balance."
+  },
+  "target": {
+    "application": "northstar-member-services",
+    "vendor": "Synthetic Demo Vendor",
+    "compatible_versions": [
+      "local-v1"
+    ]
+  },
+  "inputs": [
+    {
+      "name": "member_id",
+      "type": "string",
+      "required": true,
+      "description": "Synthetic member identifier entered in the local training interface.",
+      "data_classification": "SYNTHETIC",
+      "constraints": {
+        "min_length": 5,
+        "max_length": 5,
+        "pattern": "^[0-9]{5}$"
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "name": "savings_balance",
+      "type": "money",
+      "description": "Current synthetic savings balance displayed by the training interface.",
+      "data_classification": "SYNTHETIC",
+      "normalization": {
+        "source": "TEXT_CONTENT",
+        "parser": "MONEY",
+        "pattern": "^USD (?P<value>-?[0-9]+\\.[0-9]{2})$"
+      },
+      "currency": "USD",
+      "decimal_places": 2
+    }
+  ],
+  "steps": [
+    {
+      "id": "navigate_home",
+      "action": "NAVIGATE",
+      "purpose": "Open the local synthetic member-services application.",
+      "value_template": "http://127.0.0.1:8000/",
+      "execution": {
+        "timeout_ms": 10000,
+        "wait_for": "DOM_CONTENT_LOADED",
+        "retry": {
+          "max_attempts": 2,
+          "retry_on": [
+            "TIMEOUT"
+          ],
+          "backoff_ms": 200
+        }
+      },
+      "expected_post_state": {
+        "description": "The member-services home heading is visible.",
+        "condition": "VISIBLE",
+        "target": {
+          "description": "Member-services home heading",
+          "primary": {
+            "strategy": "ROLE_NAME",
+            "role": "heading",
+            "name": "Member Services Home",
+            "exact": true
+          },
+          "fallbacks": [
+            {
+              "strategy": "TEXT",
+              "text": "Member Services Home",
+              "exact": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "open_member_search",
+      "action": "CLICK",
+      "purpose": "Open the member-search form from the application home page.",
+      "target": {
+        "description": "Open Member Search link",
+        "primary": {
+          "strategy": "ROLE_NAME",
+          "role": "link",
+          "name": "Open Member Search",
+          "exact": true
+        },
+        "fallbacks": [
+          {
+            "strategy": "TEXT",
+            "text": "Open Member Search",
+            "exact": true
+          }
+        ]
+      },
+      "execution": {
+        "timeout_ms": 5000,
+        "wait_for": "ACTIONABLE",
+        "retry": {
+          "max_attempts": 1,
+          "retry_on": [],
+          "backoff_ms": 0
+        }
+      },
+      "expected_post_state": {
+        "description": "The member-search page heading is visible.",
+        "condition": "VISIBLE",
+        "target": {
+          "description": "Member Search heading",
+          "primary": {
+            "strategy": "ROLE_NAME",
+            "role": "heading",
+            "name": "Member Search",
+            "exact": true
+          },
+          "fallbacks": [
+            {
+              "strategy": "TEXT",
+              "text": "Member Search",
+              "exact": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fill_member_id",
+      "action": "FILL",
+      "purpose": "Enter the declared synthetic member identifier.",
+      "target": {
+        "description": "Member ID input",
+        "primary": {
+          "strategy": "LABEL",
+          "label": "Member ID",
+          "exact": true
+        },
+        "fallbacks": [
+          {
+            "strategy": "ATTRIBUTE",
+            "attribute": "name",
+            "value": "member_id",
+            "tag": "input"
+          }
+        ]
+      },
+      "value_template": "{{member_id}}",
+      "execution": {
+        "timeout_ms": 5000,
+        "wait_for": "ACTIONABLE",
+        "retry": {
+          "max_attempts": 1,
+          "retry_on": [],
+          "backoff_ms": 0
+        }
+      }
+    },
+    {
+      "id": "submit_search",
+      "action": "CLICK",
+      "purpose": "Submit the member lookup request.",
+      "target": {
+        "description": "Member Search submit button",
+        "primary": {
+          "strategy": "ROLE_NAME",
+          "role": "button",
+          "name": "Search",
+          "exact": true
+        },
+        "fallbacks": [
+          {
+            "strategy": "ATTRIBUTE",
+            "attribute": "type",
+            "value": "submit",
+            "tag": "button"
+          },
+          {
+            "strategy": "TEXT",
+            "text": "Search",
+            "exact": true
+          }
+        ]
+      },
+      "execution": {
+        "timeout_ms": 5000,
+        "wait_for": "ACTIONABLE",
+        "retry": {
+          "max_attempts": 1,
+          "retry_on": [],
+          "backoff_ms": 0
+        }
+      }
+    },
+    {
+      "id": "open_savings",
+      "action": "CLICK",
+      "purpose": "Open the member's synthetic savings account details.",
+      "target": {
+        "description": "View Savings Account link",
+        "primary": {
+          "strategy": "ROLE_NAME",
+          "role": "link",
+          "name": "View Savings Account",
+          "exact": true
+        },
+        "fallbacks": [
+          {
+            "strategy": "TEXT",
+            "text": "View Savings Account",
+            "exact": true
+          }
+        ]
+      },
+      "execution": {
+        "timeout_ms": 5000,
+        "wait_for": "ACTIONABLE",
+        "retry": {
+          "max_attempts": 1,
+          "retry_on": [],
+          "backoff_ms": 0
+        }
+      },
+      "expected_post_state": {
+        "description": "The Savings Account Details heading is visible.",
+        "condition": "VISIBLE",
+        "target": {
+          "description": "Savings Account Details heading",
+          "primary": {
+            "strategy": "ROLE_NAME",
+            "role": "heading",
+            "name": "Savings Account Details",
+            "exact": true
+          },
+          "fallbacks": [
+            {
+              "strategy": "TEXT",
+              "text": "Savings Account Details",
+              "exact": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "extract_balance",
+      "action": "EXTRACT_TEXT",
+      "purpose": "Extract the displayed current savings balance.",
+      "target": {
+        "description": "Current balance value cell",
+        "primary": {
+          "strategy": "RELATIVE",
+          "ancestor_role": "row",
+          "ancestor_name": "Current balance",
+          "target_role": "cell",
+          "ancestor_exact": false,
+          "target_exact": true
+        },
+        "fallbacks": [
+          {
+            "strategy": "CSS",
+            "selector": ".balance-row td"
+          }
+        ]
+      },
+      "execution": {
+        "timeout_ms": 5000,
+        "wait_for": "VISIBLE",
+        "retry": {
+          "max_attempts": 2,
+          "retry_on": [
+            "LOCATOR_NOT_FOUND",
+            "STALE_STATE"
+          ],
+          "backoff_ms": 100
+        }
+      },
+      "output": "savings_balance"
+    }
+  ],
+  "checkpoint": {
+    "description": "Replay succeeds only on the expected account page with a typed balance.",
+    "all_of": [
+      {
+        "description": "The browser is on the requested member's savings account page.",
+        "condition": "URL_EQUALS",
+        "expected_value_template": "http://127.0.0.1:8000/members/{{member_id}}/accounts/savings"
+      },
+      {
+        "description": "The declared savings balance output is present.",
+        "condition": "OUTPUT_PRESENT",
+        "output_name": "savings_balance"
+      }
+    ]
+  },
+  "known_business_outcomes": [
+    {
+      "code": "MEMBER_NOT_FOUND",
+      "status": "BUSINESS_OUTCOME",
+      "description": "The lookup completed normally but no synthetic member matched the supplied identifier.",
+      "terminal": true,
+      "detect_after_step_ids": [
+        "submit_search"
+      ],
+      "condition": {
+        "description": "The legitimate Member Not Found result is visible.",
+        "condition": "VISIBLE",
+        "target": {
+          "description": "Member Not Found heading",
+          "primary": {
+            "strategy": "ROLE_NAME",
+            "role": "heading",
+            "name": "Member Not Found",
+            "exact": true
+          },
+          "fallbacks": [
+            {
+              "strategy": "TEXT",
+              "text": "Member Not Found",
+              "exact": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "provenance": {
+    "source": "DEVELOPMENT_FIXTURE",
+    "discovery_run_id": "dev-fixture-get-member-savings-balance",
+    "created_at": "2026-08-18T00:00:00-04:00"
+  },
+  "compatibility": {
+    "application": "northstar-member-services",
+    "vendor": "Synthetic Demo Vendor",
+    "compatible_versions": [
+      "local-v1"
+    ],
+    "tenant_override": {
+      "description": "A tenant may replace locator targets for declared steps without changing step intent or outputs.",
+      "allowed_fields": [
+        "steps.target"
+      ],
+      "allowed_step_ids": [
+        "open_member_search",
+        "fill_member_id",
+        "submit_search",
+        "open_savings",
+        "extract_balance"
+      ]
+    }
+  },
+  "policy": {
+    "allowed_origins": [
+      "http://127.0.0.1:8000"
+    ],
+    "allowed_route_templates": [
+      "/",
+      "/members/search",
+      "/members/{{member_id}}",
+      "/members/{{member_id}}/accounts/savings"
+    ],
+    "allowed_actions": [
+      "NAVIGATE",
+      "CLICK",
+      "FILL",
+      "EXTRACT_TEXT"
+    ]
+  }
+}

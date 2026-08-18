@@ -26,15 +26,17 @@ Checkboxes are completed only after implementation and verification. Core work p
 
 - [ ] Implement typed `Observation` and discriminated `Action` models.
 - [ ] Implement outcome, error, policy-decision, and evidence-event models.
-- [ ] Implement the versioned, parameterized `CapabilityArtifact` schema.
+- [x] Implement the versioned, parameterized `CapabilityArtifact` schema.
+- [x] Add the explicitly labeled `get_member_savings_balance` development fixture.
 - [ ] Implement typed `ReplayResult` and stable result/error codes.
-- [ ] Add JSON serialization, validation, and schema tests.
+- [x] Add JSON serialization, validation, and schema tests.
+- [x] Design-review artifact typing, replay determinism, safety, and specialization seams.
 
 ## Phase 3 — Safety, redaction, and evidence foundations
 
-- [ ] Implement `PolicyEngine` with origin, route, and action-type allowlists.
-- [ ] Implement `SAFE`, `REQUIRES_HUMAN`, and `BLOCKED` decisions with reason codes.
-- [ ] Implement centralized `Redactor` and prohibited-data tests.
+- [x] Implement `PolicyEngine` with origin, route, and action-type allowlists.
+- [x] Implement `SAFE`, `REQUIRES_HUMAN`, and `BLOCKED` decisions with reason codes.
+- [x] Implement centralized `Redactor` and prohibited-data tests.
 - [ ] Implement append-only JSONL `EvidenceLogger`, screenshots, run IDs, and correlations.
 - [ ] Prove blocked actions never execute and failure state is captured safely.
 
@@ -45,14 +47,15 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [x] Implement `PlaywrightSurfaceAdapter` with explicit browser/context/page ownership.
 - [x] Implement compact normalized UI observations and typed request/result models.
 - [x] Implement `LocatorResolver` with the required priority and ordered fallbacks.
-- [ ] Route every higher-level action through policy before invoking the adapter.
+- [x] Route every current higher-level action through policy before invoking the adapter.
 - [x] Test locator ambiguity, no-match, fallback, timeout, and screenshots.
 - [x] Complete the real-browser `12345` savings-balance smoke flow.
 
 ## Phase 5 — Genuine LLM discovery and compilation
 
-- [ ] Implement narrow `LLMClient` using the official OpenAI SDK and schema-constrained outputs.
-- [ ] Implement bounded `DiscoveryAgent` observe/decide/policy/act behavior.
+- [x] Implement narrow `LLMClient` using the official OpenAI SDK and schema-constrained outputs.
+- [x] Implement bounded `DiscoveryAgent` observe/decide/policy/act behavior.
+- [x] Cover discovery decisions and stopping states with an injected fake LLM client.
 - [ ] Ensure persisted discovery records exclude secrets and hidden reasoning.
 - [ ] Implement `CapabilityCompiler` normalization and validation.
 - [ ] Reject incomplete, unsafe, unparameterized, or unverified traces.

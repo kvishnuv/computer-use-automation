@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "allowed_origins": [
+    "http://127.0.0.1:8000"
+  ],
+  "allowed_domains": [],
+  "allowed_route_patterns": [
+    "^/$",
+    "^/health$",
+    "^/members/search$",
+    "^/members/[0-9]{5}$",
+    "^/members/[0-9]{5}/accounts/(?:checking|savings)$"
+  ],
+  "action_rules": {
+    "NAVIGATE": {
+      "classification": "SAFE",
+      "description": "Navigate within the approved local fake-bank application."
+    },
+    "OBSERVE": {
+      "classification": "SAFE",
+      "description": "Observe the approved local fake-bank interface."
+    },
+    "CLICK": {
+      "classification": "SAFE",
+      "description": "Use an ordinary control in the approved local fake bank."
+    },
+    "FILL": {
+      "classification": "SAFE",
+      "description": "Enter synthetic data in the approved local fake bank."
+    },
+    "EXTRACT_TEXT": {
+      "classification": "SAFE",
+      "description": "Read synthetic account information from the approved local fake bank."
+    },
+    "WAIT": {
+      "classification": "SAFE",
+      "description": "Wait for declared state in the approved local fake bank."
+    },
+    "SCREENSHOT": {
+      "classification": "SAFE",
+      "description": "Capture approved local fake-bank evidence subject to redaction."
+    },
+    "SIMULATED_IRREVERSIBLE": {
+      "classification": "REQUIRES_HUMAN",
+      "description": "The synthetic irreversible demonstration requires operator approval."
+    },
+    "DELETE": {
+      "classification": "BLOCKED",
+      "description": "Destructive delete actions are unsupported and blocked."
+    },
+    "EXECUTE_SCRIPT": {
+      "classification": "BLOCKED",
+      "description": "Arbitrary browser script execution is unsupported and blocked."
+    }
+  }
+}

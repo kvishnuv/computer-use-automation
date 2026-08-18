@@ -10,7 +10,9 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
     "jinja2>=3.1",
+    "openai>=2.0",
     "playwright>=1.49",
+    "pydantic>=2.10",
     "uvicorn>=0.30",
 ]
 
@@ -29,3 +31,4 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "computer_use_automation.mock_bank" = ["templates/*.html", "static/*.css"]
+"computer_use_automation.safety" = ["*.json"]
