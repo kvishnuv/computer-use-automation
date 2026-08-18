@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Account Not Found{% endblock %}
+
+{% block content %}
+  <div class="breadcrumbs"><a href="{{ url_for('home') }}">Home</a> &gt; Member Details &gt; Account Result</div>
+  <section class="panel narrow-panel">
+    <h1>Account Not Found</h1>
+    <p class="message error-message" role="alert">{{ account_type }} is not an available account type for member {{ member.member_id }}.</p>
+    <p><a href="{{ url_for('member_details', member_id=member.member_id) }}">Return to Member Details</a></p>
+  </section>
+{% endblock %}

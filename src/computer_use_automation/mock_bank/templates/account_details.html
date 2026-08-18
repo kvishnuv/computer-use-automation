@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{{ account.account_type }} Account Details{% endblock %}
+
+{% block content %}
+  <div class="breadcrumbs"><a href="{{ url_for('home') }}">Home</a> &gt; <a href="{{ url_for('member_search') }}">Member Search</a> &gt; <a href="{{ url_for('member_details', member_id=member.member_id) }}">Member Details</a> &gt; {{ account.account_type }} Account Details</div>
+  <section class="panel narrow-panel">
+    <h1>{{ account.account_type }} Account Details</h1>
+    <table class="detail-table">
+      <caption>Account summary</caption>
+      <tbody>
+        <tr><th scope="row">Member</th><td>{{ member.name }}</td></tr>
+        <tr><th scope="row">Account type</th><td>{{ account.account_type }}</td></tr>
+        <tr><th scope="row">Account reference</th><td>{{ account.account_reference }}</td></tr>
+        <tr class="balance-row"><th scope="row">Current balance</th><td>{{ account.currency }} {{ "%.2f"|format(account.current_balance) }}</td></tr>
+      </tbody>
+    </table>
+    <p><a href="{{ url_for('member_details', member_id=member.member_id) }}">Return to Member Details</a></p>
+  </section>
+{% endblock %}

@@ -1,0 +1,45 @@
+# Secrets and local configuration
+.env
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python caches and generated files
+__pycache__/
+.pytest_cache/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# macOS metadata
+.DS_Store
+
+# Runtime output
+runtime/
+
+# Playwright output
+playwright-report/
+test-results/
+
+# Temporary screenshots
+/screenshots/
+/temporary-screenshots/
+/tmp-screenshots/
+
+# Browser profiles and user data
+.browser-profile/
+browser-profile/
+browser-profiles/
+user-data-dir/
+
+# Browser cookies, authentication state, and sessions
+.cookies/
+cookies/
+cookies.json
+.sessions/
+sessions/
+session.json
+storage-state.json
+auth.json

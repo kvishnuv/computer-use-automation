@@ -9,13 +9,18 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [x] Create this phased implementation plan.
 - [x] Cross-check the three guidance files for matching terminology, fixtures, boundaries, and deliverables.
 
-## Phase 1 — Minimal project foundation
+## Phase 1 — Python foundation and local fake bank
 
-- [ ] Create the Python package and test layout without unnecessary services.
-- [ ] Add dependency and Python 3.11+ configuration.
-- [ ] Add safe environment-variable configuration and a secret-free `.env.example`.
-- [ ] Define run directories and evidence naming without committing runtime secrets.
-- [ ] Add basic lint/type/test commands if they remain lightweight.
+- [x] Create the Python package and test layout without unnecessary services.
+- [x] Add dependency and Python 3.11+ configuration.
+- [x] Add safe environment-variable configuration and a secret-free `.env.example`.
+- [x] Build the minimal FastAPI/Jinja2 fake bank using accessible semantic HTML.
+- [x] Add deterministic synthetic success fixture `12345`.
+- [x] Add deterministic `MEMBER_NOT_FOUND` fixture `99999`.
+- [x] Add deterministic manual-verification fixture `77777` without handoff behavior.
+- [x] Add stable, local-only routes and tests for each required UI state.
+- [x] Configure and run the pytest suite in a project-local `.venv`.
+- [x] Start and smoke-test the local server.
 
 ## Phase 2 — Typed contracts and artifact schema
 
@@ -25,15 +30,7 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [ ] Implement typed `ReplayResult` and stable result/error codes.
 - [ ] Add JSON serialization, validation, and schema tests.
 
-## Phase 3 — Local fake bank
-
-- [ ] Build the minimal FastAPI/Jinja2 fake bank using accessible semantic HTML.
-- [ ] Add deterministic synthetic success fixture `12345`.
-- [ ] Add deterministic `MEMBER_NOT_FOUND` fixture `99999`.
-- [ ] Add deterministic manual-verification fixture `77777`.
-- [ ] Add stable, local-only routes and tests for each UI state.
-
-## Phase 4 — Safety, redaction, and evidence foundations
+## Phase 3 — Safety, redaction, and evidence foundations
 
 - [ ] Implement `PolicyEngine` with origin, route, and action-type allowlists.
 - [ ] Implement `SAFE`, `REQUIRES_HUMAN`, and `BLOCKED` decisions with reason codes.
@@ -41,7 +38,7 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [ ] Implement append-only JSONL `EvidenceLogger`, screenshots, run IDs, and correlations.
 - [ ] Prove blocked actions never execute and failure state is captured safely.
 
-## Phase 5 — Surface abstraction and Playwright control
+## Phase 4 — Surface abstraction and Playwright control
 
 - [ ] Define the technology-neutral `SurfaceAdapter` contract.
 - [ ] Implement `PlaywrightSurfaceAdapter` with explicit browser/context/page ownership.
@@ -50,7 +47,7 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [ ] Route every adapter action through policy enforcement.
 - [ ] Test locator ambiguity, no-match, fallback, timeout, and screenshots.
 
-## Phase 6 — Genuine LLM discovery and compilation
+## Phase 5 — Genuine LLM discovery and compilation
 
 - [ ] Implement narrow `LLMClient` using the official OpenAI SDK and schema-constrained outputs.
 - [ ] Implement bounded `DiscoveryAgent` observe/decide/policy/act behavior.
@@ -60,7 +57,7 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [ ] Run one genuine LLM discovery for member `12345` against the live local UI.
 - [ ] Review and save the resulting typed JSON capability artifact.
 
-## Phase 7 — Deterministic replay and outcomes
+## Phase 6 — Deterministic replay and outcomes
 
 - [ ] Implement artifact loading, typed input binding, and ordered step execution.
 - [ ] Enforce zero LLM calls and decisions in `ReplayEngine`.
@@ -70,7 +67,7 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [ ] Return structured `FAILURE` for unrecovered technical or policy errors.
 - [ ] Verify policy evidence exists for every attempted replay action.
 
-## Phase 8 — Same-session human handoff
+## Phase 7 — Same-session human handoff
 
 - [ ] Implement `HandoffManager` pause/resume/abort state transitions.
 - [ ] Keep the exact browser, context, and page alive while paused.
@@ -79,14 +76,14 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [ ] Revalidate state before deterministic automation resumes.
 - [ ] Test `77777` Resume and Abort paths plus same-session identity and evidence continuity.
 
-## Phase 9 — CLI and complete integration
+## Phase 8 — CLI and complete integration
 
 - [ ] Add CLI commands for services, discovery, artifact inspection/validation, and replay.
 - [ ] Add human-readable summaries, structured result paths, and documented exit codes.
 - [ ] Exercise the natural-language-goal-to-evidence vertical slice end to end.
 - [ ] Keep setup and execution local, safe, and reproducible.
 
-## Phase 10 — Verification and hardening
+## Phase 9 — Verification and hardening
 
 - [ ] Complete unit, integration, and end-to-end pytest coverage from `PROJECT_SPEC.md`.
 - [ ] Test recoverable runtime conditions separately from terminal failures.
@@ -94,7 +91,7 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [ ] Audit logs, screenshots, artifacts, fixtures, and errors for prohibited data.
 - [ ] Run the full test suite with replay LLM access disabled.
 
-## Phase 11 — Real evidence package
+## Phase 10 — Real evidence package
 
 - [ ] Save redacted evidence for genuine LLM discovery.
 - [ ] Save the reviewed capability artifact produced by discovery.
@@ -104,7 +101,7 @@ Checkboxes are completed only after implementation and verification. Core work p
 - [ ] Include JSONL logs, relevant screenshots, run/artifact IDs, and an evidence index.
 - [ ] Verify the committed evidence is synthetic, coherent, and secret-free.
 
-## Phase 12 — Final documentation and review
+## Phase 11 — Final documentation and review
 
 - [ ] Write `README.md` with setup, safety, demo, test, and evidence instructions.
 - [ ] Write `REPORT.md` with exactly the seven required headings and no extras.

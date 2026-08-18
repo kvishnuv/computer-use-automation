@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Manual Verification Required{% endblock %}
+
+{% block content %}
+  <div class="breadcrumbs"><a href="{{ url_for('home') }}">Home</a> &gt; <a href="{{ url_for('member_search') }}">Member Search</a> &gt; Member Details</div>
+  <section class="panel muted-panel" aria-hidden="true">
+    <h1>Member Details</h1>
+    <p>Member ID: {{ member.member_id }}</p>
+  </section>
+  <section class="legacy-modal" role="dialog" aria-modal="true" aria-labelledby="verification-title">
+    <div class="modal-titlebar" id="verification-title">Manual Verification Required</div>
+    <div class="modal-body">
+      <p>This synthetic training record requires an operator verification step before account information can be displayed.</p>
+      <p><strong>Reference:</strong> TRAINING-{{ member.member_id }}</p>
+      <p class="message warning-message">Automated processing cannot continue from this screen.</p>
+      <a class="button-link" href="{{ url_for('member_search') }}">Return to Member Search</a>
+    </div>
+  </section>
+{% endblock %}

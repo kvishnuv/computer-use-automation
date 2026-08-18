@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+  <div class="breadcrumbs" aria-label="Breadcrumb">Home</div>
+  <section class="panel">
+    <h1>Member Services Home</h1>
+    <p>Use this training workstation to view synthetic member and account information.</p>
+    <table class="menu-table">
+      <caption>Available functions</caption>
+      <tbody>
+        <tr>
+          <th scope="row">Member inquiry</th>
+          <td>Find a member and review their available accounts.</td>
+          <td><a class="button-link" href="{{ url_for('member_search') }}">Open Member Search</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+{% endblock %}
