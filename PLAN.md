@@ -40,12 +40,14 @@ Checkboxes are completed only after implementation and verification. Core work p
 
 ## Phase 4 — Surface abstraction and Playwright control
 
-- [ ] Define the technology-neutral `SurfaceAdapter` contract.
-- [ ] Implement `PlaywrightSurfaceAdapter` with explicit browser/context/page ownership.
-- [ ] Implement normalized UI observations and typed action execution.
-- [ ] Implement `LocatorResolver` with the required priority and ordered fallbacks.
-- [ ] Route every adapter action through policy enforcement.
-- [ ] Test locator ambiguity, no-match, fallback, timeout, and screenshots.
+- [x] Install Playwright and its Chromium runtime in the project `.venv`.
+- [x] Define the technology-neutral `SurfaceAdapter` contract.
+- [x] Implement `PlaywrightSurfaceAdapter` with explicit browser/context/page ownership.
+- [x] Implement compact normalized UI observations and typed request/result models.
+- [x] Implement `LocatorResolver` with the required priority and ordered fallbacks.
+- [ ] Route every higher-level action through policy before invoking the adapter.
+- [x] Test locator ambiguity, no-match, fallback, timeout, and screenshots.
+- [x] Complete the real-browser `12345` savings-balance smoke flow.
 
 ## Phase 5 — Genuine LLM discovery and compilation
 
